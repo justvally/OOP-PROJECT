@@ -14,7 +14,7 @@ public class Main {
                 return Integer.parseInt(choiceInput);
             } catch (NumberFormatException exception) {
                 System.out.println("Invalid input. Please enter a number.");
-                System.out.println("Enter your choice: ");
+                System.out.print("Enter your choice: ");
             }
         }
     }
@@ -34,7 +34,7 @@ public class Main {
     public static void main(String[] args) {
         boolean running = true;
         Scanner input = new Scanner(System.in);
-        Cinema cinema = new Cinema("Cineplex", "123 Main St");
+        Cinema cinema = new Cinema("Cineplex", "Phnom Penh");
         cinema.seed_Data();
 
         while (running) {
@@ -43,7 +43,7 @@ public class Main {
 
             String email;
             while (true) {
-                System.out.println("Enter email: ");
+                System.out.print("Enter email: ");
                 email = input.nextLine().trim();
                 try {
                     validateEmailOrThrow(email);
@@ -53,8 +53,14 @@ public class Main {
                 }
             }
 
+            Account targetAccount = cinema.find_Account(email);
+            if (targetAccount == null) {
+                System.out.println("Account not found! Please check your credentials.");
+                continue;
+            }
+
             String password;
-            while (true) { 
+            while (true) {
                 System.out.print("Enter password: ");
                 password = input.nextLine().trim();
                 try {
@@ -65,20 +71,13 @@ public class Main {
                 }
             }
 
-            Account targetAccount = cinema.find_Account(email);
-            while (cinema.getCurrentUser() == null) {
-                if (targetAccount == null) {
-                    System.out.println("Account not found! Please check your credentials.");
-                    break;
-                } else if (!targetAccount.login(email, password)) {
-                    System.out.println("Invalid email or password! Please check your credentials.");
-                    break;
-                } else {
-                    cinema.login_Account(targetAccount);
-                    System.out.println("Login successful!");
-                }
+            if (!targetAccount.login(email, password)) {
+                System.out.println("Invalid email or password! Please check your credentials.");
+                continue;
             }
 
+            cinema.login_Account(targetAccount);
+            System.out.println("Login successful!");
             if (cinema.getCurrentUser() == null) {
                 continue;
             }
@@ -107,6 +106,16 @@ public class Main {
                         if (cinema.getCurrentUser().can(Cinema.CREATE_CUSTOMER)) {
                             System.out.println("Enter customer's email: ");
                             email = input.nextLine().trim();
+                            while (true) {
+                                System.out.print("Enter email: ");
+                                email = input.nextLine().trim();
+                                try {
+                                    validateEmailOrThrow(email);
+                                    break;
+                                } catch (IllegalArgumentException exception) {
+                                    System.out.println(exception.getMessage());
+                                }
+                            }
                             System.out.println("Enter customer's name: ");
                             String name = input.nextLine().trim();
                             System.out.println("Enter customer's phone number: ");
