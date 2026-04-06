@@ -74,10 +74,18 @@ public class Showtime {
     }
 
     public void setHallNumber(int hallNumber) {
+        if (hallNumber <= 0) {
+            System.out.println("Hall number must be a positive number.");
+            return;
+        }
         this.hallNumber = hallNumber;
     }
 
     public void setAvailableSeats(int available_Seats) {
+        if (available_Seats < 0) {
+            System.out.println("Available seats cannot be negative.");
+            return;
+        }
         this.available_Seats = available_Seats;
     }
 

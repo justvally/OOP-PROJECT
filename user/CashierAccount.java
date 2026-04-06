@@ -19,6 +19,7 @@ public class CashierAccount extends Account {
             action.equals(Cinema.VIEW_SHOWTIMES) || 
             action.equals(Cinema.CANCEL_BOOKING) ||
             action.equals(Cinema.CREATE_CUSTOMER) ||
+            action.equals(Cinema.ADD_CUSTOMER_BALANCE) ||
             action.equals(Cinema.LOG_OUT)) {
             return true;
         }

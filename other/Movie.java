@@ -62,10 +62,18 @@ public class Movie {
     }
 
     public void setDuration(int duration) {
+        if (duration <= 0) {
+            System.out.println("Duration must be a positive number.");
+            return;
+        }
         this.duration = duration;
     }
 
     public void setRating(double rating) {
+        if (rating < 0 || rating > 10) {
+            System.out.println("Rating must be between 0 and 10.");
+            return;
+        }
         this.rating = rating;
     }
 

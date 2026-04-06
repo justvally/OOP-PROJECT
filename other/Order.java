@@ -18,7 +18,7 @@ public class Order {
 		this.orderID = ++orderCounter;
         this.tickets = new ArrayList<>();
 		this.ticketsCount = ticketsCount;
-		this.totalAmount = ticketsCount * pricePerTicket;
+		this.totalAmount = 0.0;
 		this.isPaid = false;
 		setCustomer(customer);
 	}

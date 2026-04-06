@@ -17,6 +17,11 @@ public class Cinema {
         boolean checkStatus(Account account);
     }
 
+    @FunctionalInterface
+    private interface StaffFilter {
+        boolean filterByRole(Account account);
+    }
+
     public static final String LOG_OUT = "Log out";
     public static final String CREATE_CUSTOMER = "Create customer";
     public static final String CREATE_STAFF_ACCOUNT = "Create staff account";
@@ -32,8 +37,10 @@ public class Cinema {
     public static final String UPDATE_SHOWTIME = "Update showtime";
     public static final String UPDATE_STAFF_ACCOUNT = "Update staff account";
     public static final String DELETE_STAFF_ACCOUNT = "Delete staff account";
+    public static final String VIEW_STAFF_ACCOUNTS = "View staff accounts";
     public static final String VIEW_ORDERS = "View orders";
     public static final String VIEW_CUSTOMERS = "View customers";
+    public static final String ADD_CUSTOMER_BALANCE = "Add customer balance";
 
     private ArrayList<String> actions;
     private String name;
@@ -69,6 +76,8 @@ public class Cinema {
         this.actions.add(CANCEL_BOOKING);
         this.actions.add(VIEW_ORDERS);
         this.actions.add(VIEW_CUSTOMERS);
+        this.actions.add(ADD_CUSTOMER_BALANCE);
+        this.actions.add(VIEW_STAFF_ACCOUNTS);
 
         this.accounts = new ArrayList<>();
         this.movies = new ArrayList<>();
@@ -135,11 +144,31 @@ public class Cinema {
         showtimes.add(new Showtime("2026-03-24", movies.get(1), 2, "14:00", "17:10"));
     }
 
-    public void create_Customer(String name, String email, String phoneNumber) {
+    public void create_Customer(String name, String email, String password, String phoneNumber, double balance) {
         if (currentUser != null && currentUser.can(CREATE_CUSTOMER)) {
-            Customer newCustomer = new Customer(name, email, phoneNumber, currentUser.getName());
+            Customer newCustomer = new Customer(name, email, password, phoneNumber, balance, currentUser.getName());
             customers.add(newCustomer);
             System.out.println("Customer created successfully.");
+        } else {
+            System.out.println("You do not have permission to perform this action.");
+        }
+    }
+
+    public void add_Customer_Balance(String email, double amount) {
+        if (currentUser != null && currentUser.can(ADD_CUSTOMER_BALANCE)) {
+            Customer customer = findCustomerByEmail(email);
+            if (customer == null) {
+                System.out.println("Customer not found.");
+                return;
+            }
+
+            if (amount <= 0) {
+                System.out.println("Amount must be greater than 0.");
+                return;
+            }
+
+            customer.addBalance(amount);
+            System.out.println("Balance added successfully. New balance: $" + customer.getBalance());
         } else {
             System.out.println("You do not have permission to perform this action.");
         }
@@ -204,34 +233,35 @@ public class Cinema {
         }
     }
 
-    public void create_Order(String customerEmail, int numberOfTickets, double pricePerTicket) {
+    public Order create_Order(String customerEmail, int numberOfTickets, double pricePerTicket) {
         Customer customer = findCustomerByEmail(customerEmail);
         if (customer == null) {
             System.out.println("Invalid customer.");
-            return;
+            return null;
         }
         Order newOrder = new Order(customer, numberOfTickets, pricePerTicket);
         orders.add(newOrder);
         System.out.println("Order created with ID: " + newOrder.getOrderID());
+        return newOrder;
     }
 
-    public void book_Ticket(int orderID, int showtimeID, double price) {
+    public boolean book_Ticket(int orderID, int showtimeID, double price) {
         if (currentUser != null && currentUser.can(BOOK_TICKET)) {
             Order order = findOrderById(orderID);
             if (order == null) {
                 System.out.println("Invalid order.");
-                return;
+                return false;
             }
 
             Showtime showtime = findShowtimeById(showtimeID);
             if (showtime == null) {
                 System.out.println("Invalid showtime.");
-                return;
+                return false;
             }
 
             if (showtime.getAvailableSeats() < order.getTicketsCount()) {
                 System.out.println("Not enough seats available for this showtime.");
-                return;
+                return false;
             }
 
             showtime.book_Seat(order.getTicketsCount());
@@ -244,12 +274,16 @@ public class Cinema {
                 orders.add(order);
             }
 
+            order.setPaid(true);
+
             System.out.println("Ticket(s) booked and added to order ID: " + order.getOrderID());
             if (order.isPaid()) {
                 System.out.println(order.generateOrderReceipt());
             }
+            return true;
         } else {
             System.out.println("You do not have permission to perform this action.");
+            return false;
         }
     }
 
@@ -267,8 +301,16 @@ public class Cinema {
                 return;
             }
 
+            double refundedAmount = targetTicket.getPrice();
             targetTicket.getShowtime().cancel_Booked_Seat();
-            targetOrder.removeTicket(ticketID);
+            boolean removed = targetOrder.removeTicket(ticketID);
+            if (!removed) {
+                System.out.println("Ticket cancellation failed.");
+                return;
+            }
+
+            targetOrder.getCustomer().addBalance(refundedAmount);
+            System.out.println("Refunded amount: $" + refundedAmount + " to customer balance.");
 
             if (targetOrder.getTickets().isEmpty()) {
                 orders.remove(targetOrder);
@@ -320,11 +362,11 @@ public class Cinema {
                 }
             }
             if (movieToUpdate != null) {
-                if (title != null && !title.isEmpty()) {
+                if (title != null && !title.trim().isEmpty()) {
                     // no setTitle in Movie, keep as-is
                 }
-                if (genre != null && !genre.isEmpty()) {
-                    movieToUpdate.setGenre(genre);
+                if (genre != null && !genre.trim().isEmpty()) {
+                    movieToUpdate.setGenre(genre.trim());
                 }
                 if (duration > 0) {
                     movieToUpdate.setDuration(duration);
@@ -332,8 +374,8 @@ public class Cinema {
                 if (rating >= 0) {
                     movieToUpdate.setRating(rating);
                 }
-                if (director != null && !director.isEmpty()) {
-                    movieToUpdate.setDirector(director);
+                if (director != null && !director.trim().isEmpty()) {
+                    movieToUpdate.setDirector(director.trim());
                 }
                 System.out.println("Movie updated.");
             } else {
@@ -397,28 +439,29 @@ public class Cinema {
             }
 
             if (showtimeToUpdate != null) {
-                Movie movie = null;
-                for (Movie m : movies) {
-                    if (m.getMovieID() == movieID) {
-                        movie = m;
-                        break;
+                if (date != null && !date.trim().isEmpty()) {
+                    showtimeToUpdate.setDate(date.trim());
+                }
+                if (movieID > 0) {
+                    Movie movie = null;
+                    for (Movie m : movies) {
+                        if (m.getMovieID() == movieID) {
+                            movie = m;
+                            break;
+                        }
                     }
-                }
-
-                if (date != null && !date.isEmpty()) {
-                    showtimeToUpdate.setDate(date);
-                }
-                if (movie != null) {
-                    showtimeToUpdate.setMovie(movie);
+                    if (movie != null) {
+                        showtimeToUpdate.setMovie(movie);
+                    }
                 }
                 if (hallNumber > 0) {
                     showtimeToUpdate.setHallNumber(hallNumber);
                 }
-                if (startTime != null && !startTime.isEmpty()) {
-                    showtimeToUpdate.setStartTime(startTime);
+                if (startTime != null && !startTime.trim().isEmpty()) {
+                    showtimeToUpdate.setStartTime(startTime.trim());
                 }
-                if (endTime != null && !endTime.isEmpty()) {
-                    showtimeToUpdate.setEndTime(endTime);
+                if (endTime != null && !endTime.trim().isEmpty()) {
+                    showtimeToUpdate.setEndTime(endTime.trim());
                 }
                 System.out.println("Showtime updated.");
             } else {
@@ -429,11 +472,16 @@ public class Cinema {
         }
     }
 
-    public void update_Staff_Account(String name, String email, String password, String phoneNumber) {
+    public void update_Staff_Account(String name, String email, String currentPassword, String password, String phoneNumber) {
         if (currentUser != null && currentUser.can(UPDATE_STAFF_ACCOUNT)) {
             Account accountToUpdate = find_Account(email);
             if (accountToUpdate == null) {
                 System.out.println("Account not found.");
+                return;
+            }
+
+            if (!accountToUpdate.login(email, currentPassword)) {
+                System.out.println("Current password is incorrect. Account update denied.");
                 return;
             }
 
@@ -461,6 +509,27 @@ public class Cinema {
             } else {
                 System.out.println("Account not found.");
             }
+        } else {
+            System.out.println("You do not have permission to perform this action.");
+        }
+    }
+
+    public void view_Staff_Accounts() {
+        if (currentUser != null && currentUser.can(VIEW_STAFF_ACCOUNTS)) {
+            if (accounts.isEmpty()) {
+                System.out.println("No staff accounts available.");
+                return;
+            }
+
+            for (Account account : accounts) {
+                String role = account.getAccountType();
+                if (!"Cashier".equalsIgnoreCase(role) && !"Admin".equalsIgnoreCase(role) && !"Manager".equalsIgnoreCase(role)) {
+                    continue;
+                }
+                System.out.println(account);
+            }
+
+            getStaffStatistics();
         } else {
             System.out.println("You do not have permission to perform this action.");
         }
@@ -521,6 +590,38 @@ public class Cinema {
         return null;
     }
 
+    public boolean customerExistsByEmail(String email) {
+        return findCustomerByEmail(email) != null;
+    }
+
+    public boolean verifyCustomerPassword(String email, String password) {
+        Customer customer = findCustomerByEmail(email);
+        if (customer == null || password == null) {
+            return false;
+        }
+
+        return customer.getPassword() != null && customer.getPassword().equals(password.trim());
+    }
+
+    public boolean deductCustomerBalance(String email, double amount) {
+        Customer customer = findCustomerByEmail(email);
+        if (customer == null) {
+            return false;
+        }
+
+        return customer.deductBalance(amount);
+    }
+
+    public boolean addCustomerBalance(String email, double amount) {
+        Customer customer = findCustomerByEmail(email);
+        if (customer == null || amount <= 0) {
+            return false;
+        }
+
+        customer.addBalance(amount);
+        return true;
+    }
+
     private Order findOrderById(int orderID) {
         for (Order order : orders) {
             if (order.getOrderID() == orderID) {
@@ -543,6 +644,13 @@ public class Cinema {
         return null;
     }
 
+    public void remove_Order(int orderID) {
+        Order order = findOrderById(orderID);
+        if (order != null) {
+            orders.remove(order);
+        }
+    }
+
     private Ticket findTicketInOrder(Order order, int ticketID) {
         for (Ticket ticket : order.getTickets()) {
             if (ticket.getTicketID() == ticketID) {
@@ -552,32 +660,87 @@ public class Cinema {
         return null;
     }
 
-    public void view_Orders() {
+    public void view_Orders(String customerEmail) {
         if (currentUser != null && currentUser.can(VIEW_ORDERS)) {
             if (orders.isEmpty()) {
                 System.out.println("No orders available.");
                 return;
             }
+
+            if (customerEmail == null || customerEmail.trim().isEmpty()) {
+                System.out.println("Customer email is required.");
+                return;
+            }
+
+            boolean found = false;
             for (Order order : orders) {
-                System.out.println(order);
+                if (order.getCustomer().getEmail().equalsIgnoreCase(customerEmail.trim())) {
+                    System.out.println(order);
+                    found = true;
+                }
+            }
+
+            if (!found) {
+                System.out.println("No orders found for email: " + customerEmail.trim());
             }
         } else {
             System.out.println("You do not have permission to perform this action.");
         }
     }
 
-    public void view_Customers() {
+    public void view_Customers(String email) {
         if (currentUser != null && currentUser.can(VIEW_CUSTOMERS)) {
             if (customers.isEmpty()) {
                 System.out.println("No customers available.");
                 return;
             }
+
+            if (email == null || email.trim().isEmpty()) {
+                System.out.println("Customer email is required.");
+                return;
+            }
+
+            boolean found = false;
             for (Customer customer : customers) {
-                System.out.println(customer);
+                if (customer.getEmail().equalsIgnoreCase(email.trim())) {
+                    System.out.println(customer);
+                    found = true;
+                }
+            }
+
+            if (!found) {
+                System.out.println("No customer found for email: " + email.trim());
             }
         } else {
             System.out.println("You do not have permission to perform this action.");
         }
     }
+
+    public void getStaffStatistics() {
+        // Functional interface for filtering cashiers
+        StaffFilter isCashier = (account) -> "Cashier".equalsIgnoreCase(account.getAccountType());
+        
+        // Functional interface for filtering admins
+        StaffFilter isAdmin = (account) -> "Admin".equalsIgnoreCase(account.getAccountType());
+
+        int totalCashiers = 0;
+        int totalAdmins = 0;
+
+        for (Account account : accounts) {
+            if (isCashier.filterByRole(account)) {
+                totalCashiers++;
+            } else if (isAdmin.filterByRole(account)) {
+                totalAdmins++;
+            }
+        }
+
+        int totalStaffs = totalCashiers + totalAdmins;
+
+        System.out.println("=== Staff Role Statistics ===");
+        System.out.println("Total Staffs: " + totalStaffs);
+        System.out.println("Total Admins: " + totalAdmins);
+        System.out.println("Total Cashiers: " + totalCashiers);
+    }
 }
+
 

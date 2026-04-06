@@ -20,6 +20,7 @@ public class AdminAccount extends Account {
             action.equals(Cinema.VIEW_SHOWTIMES) ||
             action.equals(Cinema.ADD_SHOWTIME) ||
             action.equals(Cinema.REMOVE_SHOWTIME) ||
+            action.equals(Cinema.VIEW_STAFF_ACCOUNTS) ||
             action.equals(Cinema.LOG_OUT) ) {
             return true;
         }
