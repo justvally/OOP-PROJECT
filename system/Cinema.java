@@ -137,6 +137,8 @@ public class Cinema {
         accounts.add(admin);
         accounts.add(cashier);
 
+        customers.add(new Customer("Kuyhong", "kuyhong@example.com", "John1234", "0123456792", 50.0, "Admin"));
+
         movies.add(new Movie("Inception", "Sci-Fi", 148, 8.8, "Christopher Nolan"));
         movies.add(new Movie("Avengers Endgame", "Action", 181, 8.4, "Russo Brothers"));
 
@@ -675,7 +677,7 @@ public class Cinema {
             boolean found = false;
             for (Order order : orders) {
                 if (order.getCustomer().getEmail().equalsIgnoreCase(customerEmail.trim())) {
-                    System.out.println(order);
+                    order.generateOrderReceipt();
                     found = true;
                 }
             }
