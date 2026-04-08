@@ -62,15 +62,27 @@ public class Showtime {
     }
 
     public void setDate(String date) {
-        this.date = date;
+        if (date == null || date.trim().isEmpty()) {
+            System.out.println("Date cannot be empty.");
+            return;
+        }
+        this.date = date.trim();
     }   
 
     public void setStartTime(String start_Time) {
-        this.start_Time = start_Time;
+        if (start_Time == null || start_Time.trim().isEmpty()) {
+            System.out.println("Start time cannot be empty.");
+            return;
+        }
+        this.start_Time = start_Time.trim();
     }
 
     public void setEndTime(String end_Time) {
-        this.end_Time = end_Time;
+        if (end_Time == null || end_Time.trim().isEmpty()) {
+            System.out.println("End time cannot be empty.");
+            return;
+        }
+        this.end_Time = end_Time.trim();
     }
 
     public void setHallNumber(int hallNumber) {
@@ -82,14 +94,18 @@ public class Showtime {
     }
 
     public void setAvailableSeats(int available_Seats) {
-        if (available_Seats < 0) {
-            System.out.println("Available seats cannot be negative.");
+        if (available_Seats < 0 || available_Seats > 50) {
+            System.out.println("Available seats must be between 0 and 50.");
             return;
         }
         this.available_Seats = available_Seats;
     }
 
     public void setMovie(Movie movie) {
+        if (movie == null) {
+            System.out.println("Movie cannot be null.");
+            return;
+        }
         this.movie = movie;
     }
 

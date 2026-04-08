@@ -19,7 +19,9 @@ public class CashierAccount extends Account {
             action.equals(Cinema.VIEW_SHOWTIMES) || 
             action.equals(Cinema.CANCEL_BOOKING) ||
             action.equals(Cinema.CREATE_CUSTOMER) ||
-            action.equals(Cinema.ADD_CUSTOMER_BALANCE) ||
+            action.equals(Cinema.ADD_CUSTOMER_BALANCE) || 
+            action.equals(Cinema.VIEW_CUSTOMERS) ||
+            action.equals(Cinema.VIEW_ORDERS) ||
             action.equals(Cinema.LOG_OUT)) {
             return true;
         }
@@ -28,7 +30,7 @@ public class CashierAccount extends Account {
 
     @Override
     public String toString() {
-        return super.toString() + "\nRole: Cashier\nSalary: $" + getSalary();
+        return super.toString() + "\nRole: Cashier";
     }
 
 }

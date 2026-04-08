@@ -17,10 +17,15 @@ public class AdminAccount extends Account {
         if (action.equals(Cinema.VIEW_MOVIES) || 
             action.equals(Cinema.ADD_MOVIE) || 
             action.equals(Cinema.REMOVE_MOVIE) ||
+            action.equals(Cinema.UPDATE_MOVIE) ||
             action.equals(Cinema.VIEW_SHOWTIMES) ||
             action.equals(Cinema.ADD_SHOWTIME) ||
             action.equals(Cinema.REMOVE_SHOWTIME) ||
+            action.equals(Cinema.UPDATE_SHOWTIME) ||
             action.equals(Cinema.VIEW_STAFF_ACCOUNTS) ||
+            action.equals(Cinema.CREATE_STAFF_ACCOUNT) ||
+            action.equals(Cinema.DELETE_STAFF_ACCOUNT) ||
+            action.equals(Cinema.UPDATE_STAFF_ACCOUNT) ||
             action.equals(Cinema.LOG_OUT) ) {
             return true;
         }
@@ -29,7 +34,7 @@ public class AdminAccount extends Account {
 
     @Override
     public String toString() {
-        return super.toString() + "\nRole: Admin\nSalary: $" + getSalary();
+        return super.toString() + "\nRole: Admin";
     }
 
 }

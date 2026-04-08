@@ -61,6 +61,14 @@ public class Movie {
         this.genre = genre;
     }
 
+    public void setTitle(String title) {
+        if (title == null || title.trim().isEmpty()) {
+            System.out.println("Title cannot be empty.");
+            return;
+        }
+        this.title = title;
+    }
+
     public void setDuration(int duration) {
         if (duration <= 0) {
             System.out.println("Duration must be a positive number.");

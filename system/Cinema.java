@@ -214,7 +214,7 @@ public class Cinema {
                 return;
             }
             for (Movie movie : movies) {
-                System.out.println(movie);
+                movie.toString();
             }
         } else {
             System.out.println("You do not have permission to perform this action.");
@@ -228,7 +228,7 @@ public class Cinema {
                 return;
             }
             for (Showtime showtime : showtimes) {
-                System.out.println(showtime);
+                showtime.toString();
             }
         } else {
             System.out.println("You do not have permission to perform this action.");
@@ -365,7 +365,7 @@ public class Cinema {
             }
             if (movieToUpdate != null) {
                 if (title != null && !title.trim().isEmpty()) {
-                    // no setTitle in Movie, keep as-is
+                    movieToUpdate.setTitle(title.trim());
                 }
                 if (genre != null && !genre.trim().isEmpty()) {
                     movieToUpdate.setGenre(genre.trim());

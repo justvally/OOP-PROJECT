@@ -149,14 +149,6 @@ public abstract class Account implements IAccount {
     	return false;
 	}
 
-	private boolean isValidEmailFormat(String email) {
-		return email != null && !email.isEmpty() && email.contains("@");
-	}
-
-	private boolean isValidPasswordFormat(String password) {
-		return password != null && password.matches("^(?=.*[0-9])(?=.*[a-z])(?=.*[A-Z]).{8,}$");
-	}
-
 	@Override
 	public void logout() {
 		System.out.println("Logout successful!");
